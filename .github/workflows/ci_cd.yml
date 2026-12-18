@@ -1,0 +1,80 @@
+yaml
+name: Pipeline CI/CD - Attrition RH
+
+# 1. DÉCLENCHEURS : Quand le robot GitHub se lance-t-il ?
+on:
+  push:
+    branches: [ "dev", "main" ]
+  pull_request:
+    branches: [ "dev", "main" ]
+
+jobs:
+  # =========================================================================
+  # JOB 1 : INTÉGRATION CONTINUE (Tests automatisés & Couverture de code)
+  # =========================================================================
+  qualite-et-tests:
+    name: Tests Unitaires, Fonctionnels & Couverture
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Récupération du code source
+        uses: actions/checkout@v4
+
+      - name: 2. Installation de uv (gestionnaire d'environnement rapide)
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: 3. Installation de Python 3.14 et des dépendances
+        run: |
+          uv python install 3.14
+          uv sync --frozen
+
+      - name: 4. Exécution de Pytest et mesure de la couverture
+        # Si aucun test n'existe encore (code retour 5), on ne bloque pas l'initialisation
+        run: |
+          uv run pytest --cov=app --cov-report=term-missing || [ $? -eq 5 ]
+
+  # =========================================================================
+  # JOB 2 : DÉPLOIEMENT EN ENVIRONNEMENT DE TEST (Branche dev)
+  # =========================================================================
+  deploy-test:
+    name: Déploiement Environnement Test (Staging)
+    needs: qualite-et-tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    environment: test  # Lié à l'environnement 'test' configuré dans GitHub
+
+    steps:
+      - name: Récupération du code validé
+        uses: actions/checkout@v4
+
+      - name: Simulation du déploiement sur le serveur de Test
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+        run: |
+          echo "Tests validés avec succès."
+          echo "Déploiement automatique de l'API FastAPI sur l'environnement de TEST..."
+
+  # =========================================================================
+  # JOB 3 : DÉPLOIEMENT EN PRODUCTION (Branche main)
+  # =========================================================================
+  deploy-prod:
+    name: Déploiement Environnement Production
+    needs: qualite-et-tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production  # Lié à l'environnement 'production' configuré dans GitHub
+
+    steps:
+      - name: Récupération du code validé
+        uses: actions/checkout@v4
+
+      - name: Simulation du déploiement sur le serveur de Production
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+        run: |
+          echo "Validation complète réussie."
+          echo "Déploiement de la nouvelle version de l'API en PRODUCTION..."
