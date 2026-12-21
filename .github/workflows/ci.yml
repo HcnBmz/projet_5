@@ -1,0 +1,34 @@
+name: CI - Tests & Couverture API Attrition RH
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupération du dépôt Git
+        uses: actions/checkout@v4
+
+      - name: Installation de uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Configuration de Python 3.12+ et installation des dépendances
+        run: |
+          uv python install 3.12
+          uv sync --frozen
+
+      - name: Exécution des tests unitaires et fonctionnels avec couverture
+        env:
+          DATABASE_URL: "sqlite://"
+          SECRET_KEY: "ci_test_secret_key"
+          ADMIN_USERNAME: "rh_admin"
+          ADMIN_PASSWORD: "AttritionRH2026!"
+        run: |
+          uv run pytest -v --cov=app --cov-report=term-missing
