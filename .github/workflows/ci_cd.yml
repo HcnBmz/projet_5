@@ -1,22 +1,17 @@
-name: Pipeline CI-CD Attrition RH
+name: CI/CD - Tests, Couverture & Build Docker API Attrition RH
 
 on:
   push:
-    branches:
-      - dev
-      - main
+    branches: [main, dev]
   pull_request:
-    branches:
-      - dev
-      - main
+    branches: [main, dev]
 
 jobs:
-  qualite-et-tests:
-    name: Tests Unitaires et Couverture
+  test:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Recuperation du code source
+      - name: Récupération du dépôt Git
         uses: actions/checkout@v4
 
       - name: Installation de uv
@@ -24,47 +19,29 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Installation de Python 3.14 et des dependances
+      - name: Configuration de Python 3.12 et installation des dépendances
         run: |
-          uv python install 3.14
+          uv python install 3.12
           uv sync --frozen
 
-      - name: Execution de Pytest et couverture
+      - name: Exécution des tests unitaires et fonctionnels avec couverture
+        env:
+          ENVIRONMENT: "testing"
+          DATABASE_URL: "sqlite://"
+          SECRET_KEY: "ci_test_secret_key"
+          ADMIN_USERNAME: "rh_admin"
+          ADMIN_PASSWORD: "AttritionRH2026!"
         run: |
-          uv run pytest --cov=app --cov-report=term-missing || [ $? -eq 5 ]
+          uv run pytest -v --cov=app --cov-report=term-missing
 
-  deploy-test:
-    name: Deploiement Environnement Test
-    needs: qualite-et-tests
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+  build-docker:
+    needs: test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: test
 
     steps:
-      - name: Recuperation du code valide
+      - name: Récupération du dépôt Git
         uses: actions/checkout@v4
 
-      - name: Simulation deploiement Test
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          SECRET_KEY: ${{ secrets.SECRET_KEY }}
-        run: |
-          echo "Tests valides. Deploiement sur environnement TEST..."
-
-  deploy-prod:
-    name: Deploiement Environnement Production
-    needs: qualite-et-tests
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: production
-
-    steps:
-      - name: Recuperation du code valide
-        uses: actions/checkout@v4
-
-      - name: Simulation deploiement Production
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          SECRET_KEY: ${{ secrets.SECRET_KEY }}
-        run: |
-          echo "Tests valides. Deploiement sur environnement PRODUCTION..."
+      - name: Construction de l'image Docker (Continuous Delivery)
+        run: docker build -t api-attrition-rh:latest .

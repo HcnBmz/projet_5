@@ -100,7 +100,7 @@ uv run uvicorn app.main:app --reload
 
 ## 6. Tests Automatisés & Intégration Continue (CI/CD)
 
-La suite de tests couvre **95 % du code applicatif** (12 tests unitaires et fonctionnels isolés en mémoire) et est exécutée automatiquement par **GitHub Actions** (`.github/workflows/ci.yml`) à chaque `push` ou `pull_request` sur `main` et `dev` :
+La suite de tests couvre **100 % du code applicatif** (16 tests unitaires et fonctionnels isolés en mémoire) et est exécutée automatiquement par **GitHub Actions** (`.github/workflows/ci_cd.yml`) à chaque `push` ou `pull_request` sur `main` et `dev` :
 
 ```powershell
 uv run pytest -v --cov=app --cov-report=term-missing
