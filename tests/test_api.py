@@ -1,4 +1,9 @@
 from tests.conftest import SAMPLE_AT_RISK_RAW
+from jose import jwt
+from app.auth import create_access_token
+from app.config import Settings, settings
+from app.database import get_db
+from app.ml_service import _recode_ratio, _recode_revenu
 
 def test_health_check(client):
     res = client.get("/")
@@ -6,11 +11,8 @@ def test_health_check(client):
     assert res.json()["status"] == "ok"
 
 def test_auth_login_invalid_credentials(client):
-    res = client.post(
-        "/auth/token",
-        data={"username": "intrus", "password": "mauvais_password"},
-    )
-    assert res.status_code == 401
+    assert client.post("/auth/token", data={"username": "intrus", "password": "mauvais_password"}).status_code == 401
+    assert client.post("/auth/token", data={"username": settings.ADMIN_USERNAME, "password": "mauvais_password"}).status_code == 401
 
 def test_endpoints_require_authentication(client):
     """Vérifie que tous les endpoints métier renvoient 401 sans jeton JWT."""
@@ -115,3 +117,50 @@ def test_scenario_error_cases(client, auth_headers):
         headers=auth_headers,
     )
     assert res_forbidden_field.status_code == 422
+    
+def test_environments_and_recoding_and_get_db():
+    """Couvre les 3 environnements (dev/test/prod), les tranches de recodage et get_db."""
+    assert Settings(ENVIRONMENT="development").is_development is True
+    assert Settings(ENVIRONMENT="testing").is_testing is True
+    assert Settings(ENVIRONMENT="production").is_production is True
+
+    assert [_recode_revenu(1500), _recode_revenu(3500), _recode_revenu(7500), _recode_revenu(15000)] == [1, 2, 3, 4]
+    assert [_recode_ratio(0.1), _recode_ratio(0.3), _recode_ratio(0.5), _recode_ratio(0.7), _recode_ratio(0.9)] == [1, 2, 3, 4, 5]
+
+    gen = get_db()
+    session = next(gen)
+    assert session is not None
+    gen.close()
+
+def test_jwt_edge_cases(client):
+    """Couvre les jetons JWT corrompus, sans 'sub' ou avec un utilisateur inconnu."""
+    assert client.get("/predictions/historique", headers={"Authorization": "Bearer faux.token.jwt"}).status_code == 401
+
+    token_no_sub = jwt.encode({"role": "rh"}, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    assert client.get("/predictions/historique", headers={"Authorization": f"Bearer {token_no_sub}"}).status_code == 401
+
+    token_unknown = create_access_token(data={"sub": "fantome"})
+    assert client.get("/predictions/historique", headers={"Authorization": f"Bearer {token_unknown}"}).status_code == 401
+
+def test_additional_endpoint_branches(client, auth_headers):
+    """Couvre les branches restantes sur /leviers_critiques, /scenario et /liste_critique."""
+    assert client.get("/collaborateur/8888/leviers_critiques", headers=auth_headers).status_code == 404
+    assert client.get("/collaborateur/999/leviers_critiques", headers=auth_headers).status_code == 400
+
+    assert client.post("/collaborateur/101/scenario", json={}, headers=auth_headers).status_code == 400
+    assert client.post(
+        "/collaborateur/102/scenario",
+        json={"heures_supplementaires": "Oui"},
+        headers=auth_headers,
+    ).status_code == 400
+
+    res_dept = client.get("/collaborateur/liste_critique?departement=Commercial", headers=auth_headers)
+    assert res_dept.status_code == 200
+    
+        # Utilisateur inexistant lors du login (couvre auth.py ligne 43)
+    from app.auth import authenticate_user
+    assert authenticate_user("inconnu", "1234") is False
+
+    # Liste critique vide si département sans actifs (couvre main.py ligne 222)
+    res_empty = client.get("/collaborateur/liste_critique?departement=Ressources Humaines", headers=auth_headers)
+    assert res_empty.json() == []

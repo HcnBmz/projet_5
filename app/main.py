@@ -23,6 +23,8 @@ from app.transformers import ALL_INPUT_FEATURES
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None if settings.is_production else "/redoc",
     description=(
         "API REST sécurisée exposant le modèle de prédiction d'attrition RH, "
         "l'explicabilité locale (SHAP) et la simulation de scénarios de rétention."

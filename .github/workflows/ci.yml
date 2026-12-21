@@ -26,6 +26,7 @@ jobs:
 
       - name: Exécution des tests unitaires et fonctionnels avec couverture
         env:
+          ENVIRONMENT: "testing"
           DATABASE_URL: "sqlite://"
           SECRET_KEY: "ci_test_secret_key"
           ADMIN_USERNAME: "rh_admin"

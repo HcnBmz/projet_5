@@ -6,7 +6,7 @@ API REST sécurisée développée avec **FastAPI**, **Scikit-Learn**, **SHAP** e
 
 ## 1. Architecture du Projet
 
-* **`.github/workflows/ci.yml`** : Pipeline CI/CD GitHub Actions (`pytest` + couverture à 95 %).
+* **`.github/workflows/ci.yml`** : Pipeline CI/CD GitHub Actions (`pytest` + couverture à 100 %).
 * **`app/`** : Cœur de l'application FastAPI :
   * `auth.py` : Authentification JWT OAuth2 et hachage sécurisé `bcrypt`.
   * `config.py` : Gestion centralisée des variables d'environnement (`.env`).

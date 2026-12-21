@@ -27,6 +27,7 @@ services:
     ports:
       - "8000:8000"
     environment:
+      ENVIRONMENT: "development" # Passer à "production" pour masquer /docs en prod réelle
       DATABASE_URL: "postgresql://postgres:postgres_demo_password@db:5432/attrition_db"
       SECRET_KEY: "cle_secrete_demo_docker_projet_5"
       ALGORITHM: "HS256"
