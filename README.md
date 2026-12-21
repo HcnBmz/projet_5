@@ -54,7 +54,7 @@ docker compose up --build -d
 docker compose logs -f api
 ```
 
-* **Interface interactive Swagger UI :** `http://127.0.0`
+* **Interface interactive Swagger UI :** `http://127.0.0.1:8000/docs` 
 * **Identifiants de démonstration (bouton Authorize) :** `rh_admin` / `AttritionRH2026!`
 * **Accès pgAdmin 4 au conteneur PostgreSQL :** Hôte `localhost`, Port `5433`, Base `attrition_db`, Utilisateur `postgres`, Mot de passe `postgres_demo_password`.
 * **Arrêt des conteneurs :** `docker compose down` (ajouter `-v` pour réinitialiser les volumes de données).
@@ -106,3 +106,67 @@ La suite de tests couvre **95 % du code applicatif** (12 tests unitaires et fonc
 uv run pytest -v --cov=app --cov-report=term-missing
 ```
 
+---
+
+## 7. Schéma Relationnel de la Base de Données (UML)
+
+```mermaid
+erDiagram
+    EMPLOYEES {
+        int id_employee PK "Identifiant unique collaborateur"
+        int a_quitte_l_entreprise "Cible historique (0 = présent, 1 = parti)"
+        varchar genre "Qualitatif natif"
+        varchar statut_marital "Qualitatif natif"
+        varchar departement "Qualitatif natif (indexé)"
+        varchar poste "Qualitatif natif (levier RH)"
+        varchar heures_supplementaires "Qualitatif natif (levier RH)"
+        varchar domaine_etude "Qualitatif natif"
+        varchar frequence_deplacement "Qualitatif natif (levier RH)"
+        float revenu_mensuel "Numérique natif (levier RH)"
+        float ratio_fixation_entreprise "Ratio natif [0.0 - 1.0]"
+        float ratio_fixation_poste "Ratio natif [0.0 - 1.0]"
+        float ratio_stabilite_management "Ratio natif [0.0 - 1.0]"
+        float ratio_annees_sans_promotion "Ratio natif [0.0 - 1.0]"
+        int age "Numérique natif"
+        int nombre_experiences_precedentes "Numérique natif"
+        int annees_experience_totale "Numérique natif"
+        int satisfaction_employee_environnement "Numérique natif (1-4)"
+        int note_evaluation_precedente "Numérique natif (1-4)"
+        int niveau_hierarchique_poste "Numérique natif (levier RH, 1-5)"
+        int satisfaction_employee_nature_travail "Numérique natif (1-4)"
+        int satisfaction_employee_equipe "Numérique natif (1-4)"
+        int satisfaction_employee_equilibre_pro_perso "Numérique natif (1-4)"
+        int note_evaluation_actuelle "Numérique natif (3-4)"
+        int augmentation_salaire_precedente "Numérique natif (%)"
+        int nombre_participation_pee "Numérique natif (0-3)"
+        int nb_formations_suivies "Numérique natif (levier RH)"
+        int distance_domicile_travail "Numérique natif (levier RH, km)"
+        int niveau_education "Numérique natif (1-5)"
+        int note_evaluation_evol "Numérique natif (-1 à 3)"
+        int variables_recod_x5 "5 variables recodées (_recod)"
+        float variables_scaled_x16 "16 variables normalisées (_scaled)"
+    }
+
+    PREDICTIONS_LOGS {
+        int id PK "Auto-incrémenté"
+        timestamptz created_at "Horodatage UTC"
+        varchar utilisateur "Identifiant RH authentifié"
+        varchar endpoint "Route POST appelée"
+        int employee_id FK "Nullable (NULL si simulation libre)"
+        json inputs_json "Données d'entrée soumises"
+        json outputs_json "Probabilité, décision et facteurs SHAP"
+    }
+
+    CONSULTATIONS_LOGS {
+        int id PK "Auto-incrémenté"
+        timestamptz created_at "Horodatage UTC"
+        varchar utilisateur "Identifiant RH authentifié"
+        varchar endpoint "Route GET appelée"
+        int employee_id FK "Collaborateur consulté (ON DELETE SET NULL)"
+        json parametres_requete_json "Filtres ou identifiant requis"
+        int nb_resultats "Nombre d'éléments retournés"
+    }
+
+    EMPLOYEES ||--o{ PREDICTIONS_LOGS : "fait l'objet de (0..N)"
+    EMPLOYEES ||--o{ CONSULTATIONS_LOGS : "est consulté dans (0..N)"
+```
