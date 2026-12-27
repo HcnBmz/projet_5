@@ -183,6 +183,7 @@ L'accès aux données RH sensibles et aux prédictions du modèle est protégé 
   * Les paramètres sensibles (`DATABASE_URL`, `SECRET_KEY`, `ADMIN_PASSWORD`) sont externalisés dans un fichier `.env` strictement exclu du suivi Git via `.gitignore` (seul le gabarit neutre `.env.example` est versionné).
   * Dans le pipeline CI/CD GitHub Actions, les clés sont cloisonnées par environnement (`test` et `production`) via les **GitHub Environments Secrets**.
   * Le comportement de l'API s'adapte à la variable `ENVIRONMENT` : en mode `production`, les interfaces interactives `/docs` et `/redoc` sont automatiquement désactivées pour réduire la surface d'exposition.
+  * Les identifiants et mot de passe de démonstration sont strictement réservés à l'environnement de démonstration locale Docker ; en environnements Test et Production, ils sont remplacés par des secrets dédiés injectés via GitHub Environments. 
 * **Traçabilité et conformité RGPD :** Chaque consultation de dossier collaborateur et chaque prédiction sont horodatées et associées à l'identifiant de l'utilisateur authentifié dans PostgreSQL (`consultations_logs` et `predictions_logs`).
 
 ---
