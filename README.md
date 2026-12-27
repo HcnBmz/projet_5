@@ -55,7 +55,7 @@ docker compose logs -f api
 ```
 
 * **Interface interactive Swagger UI :** `http://127.0.0.1:8000/docs` 
-* **Identifiants de démonstration (bouton Authorize) :** `rh_admin` / `AttritionRH2026!`
+* **Identifiants de démonstration locale (bouton Authorize) :** `rh_admin` / `AttritionRH2026!` *(strictement réservés à la démonstration Docker locale ; remplacés par des secrets dédiés via GitHub Environments en Test et Production)*.
 * **Accès pgAdmin 4 au conteneur PostgreSQL :** Hôte `localhost`, Port `5433`, Base `attrition_db`, Utilisateur `postgres`, Mot de passe `postgres_demo_password`.
 * **Arrêt des conteneurs :** `docker compose down` (ajouter `-v` pour réinitialiser les volumes de données).
 
