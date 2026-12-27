@@ -55,7 +55,7 @@ docker compose logs -f api
 ```
 
 * **Interface interactive Swagger UI :** `http://127.0.0.1:8000/docs` 
-* **Identifiants de démonstration (bouton Authorize) :** `rh_admin` / `AttritionRH2026!`
+* **Identifiants de démonstration locale (bouton Authorize) :** `rh_admin` / `AttritionRH2026!` *(strictement réservés à la démonstration Docker locale ; remplacés par des secrets dédiés via GitHub Environments en Test et Production)*.
 * **Accès pgAdmin 4 au conteneur PostgreSQL :** Hôte `localhost`, Port `5433`, Base `attrition_db`, Utilisateur `postgres`, Mot de passe `postgres_demo_password`.
 * **Arrêt des conteneurs :** `docker compose down` (ajouter `-v` pour réinitialiser les volumes de données).
 
@@ -183,6 +183,7 @@ L'accès aux données RH sensibles et aux prédictions du modèle est protégé 
   * Les paramètres sensibles (`DATABASE_URL`, `SECRET_KEY`, `ADMIN_PASSWORD`) sont externalisés dans un fichier `.env` strictement exclu du suivi Git via `.gitignore` (seul le gabarit neutre `.env.example` est versionné).
   * Dans le pipeline CI/CD GitHub Actions, les clés sont cloisonnées par environnement (`test` et `production`) via les **GitHub Environments Secrets**.
   * Le comportement de l'API s'adapte à la variable `ENVIRONMENT` : en mode `production`, les interfaces interactives `/docs` et `/redoc` sont automatiquement désactivées pour réduire la surface d'exposition.
+  * Les identifiants et mot de passe de démonstration sont strictement réservés à l'environnement de démonstration locale Docker ; en environnements Test et Production, ils sont remplacés par des secrets dédiés injectés via GitHub Environments. 
 * **Traçabilité et conformité RGPD :** Chaque consultation de dossier collaborateur et chaque prédiction sont horodatées et associées à l'identifiant de l'utilisateur authentifié dans PostgreSQL (`consultations_logs` et `predictions_logs`).
 
 ---
